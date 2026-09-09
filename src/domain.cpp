@@ -81,7 +81,8 @@ std::vector<CombineCandidate> FindCandidates(
                 snapshot.furniture.size(),
                 !consume->room_id.empty(),
                 !already_rare,
-                already_rare});
+                already_rare,
+                keep->room_id});
         };
 
         std::vector<const FurnitureInstance*> placed_keeps;
@@ -126,31 +127,6 @@ std::vector<CombineCandidate> FindCandidates(
     return result;
 }
 
-bool RemainingCandidatesMatch(
-    const std::vector<CombineCandidate>& sealed,
-    std::size_t completed,
-    const std::vector<CombineCandidate>& refreshed) {
-    if (completed > sealed.size() ||
-        sealed.size() - completed != refreshed.size()) {
-        return false;
-    }
-    for (std::size_t index = 0; index < refreshed.size(); ++index) {
-        const auto& expected = sealed[completed + index];
-        const auto& actual = refreshed[index];
-        if (actual.consume_placed ||
-            expected.item_id != actual.item_id ||
-            expected.keep_key != actual.keep_key ||
-            expected.consume_key != actual.consume_key ||
-            expected.keep_flags != actual.keep_flags ||
-            expected.consume_flags != actual.consume_flags ||
-            expected.promote_to_rare != actual.promote_to_rare ||
-            expected.promote_to_enhanced != actual.promote_to_enhanced) {
-            return false;
-        }
-    }
-    return true;
-}
-
 namespace {
 
 const FurnitureInstance* FindUnique(
@@ -186,6 +162,31 @@ bool MatchesSealed(
 
 }  // namespace
 
+bool RemainingCandidatesMatch(
+    const std::vector<CombineCandidate>& sealed,
+    std::size_t completed,
+    const ScanSnapshot& refreshed) {
+    if (completed > sealed.size() || !refreshed.complete ||
+        HasDuplicateStableKeys(refreshed.furniture)) {
+        return false;
+    }
+    for (std::size_t index = completed; index < sealed.size(); ++index) {
+        const auto& expected = sealed[index];
+        const auto* keep = FindUnique(refreshed, expected.keep_key);
+        const auto* consume = FindUnique(refreshed, expected.consume_key);
+        if (expected.keep_key == expected.consume_key ||
+            !MatchesSealed(keep, expected.item_id, expected.keep_flags,
+                           !expected.promote_to_rare) ||
+            !MatchesSealed(consume, expected.item_id, expected.consume_flags,
+                           !expected.promote_to_rare) ||
+            keep->room_id != expected.keep_room ||
+            !consume->room_id.empty() || consume->runtime_match_count != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
 ExecuteResult ExecuteCandidate(
     const CombineCandidate& candidate,
     TransactionPort& port) {
@@ -210,7 +211,9 @@ ExecuteResult ExecuteCandidate(
             consume,
             candidate.item_id,
             candidate.consume_flags,
-            already_rare)) {
+            already_rare) ||
+        keep->room_id != candidate.keep_room ||
+        !consume->room_id.empty() || consume->runtime_match_count != 0) {
         result.stage = "sealed_pair";
         return result;
     }
@@ -258,6 +261,7 @@ ExecuteResult ExecuteCandidate(
     if (!after.complete || HasDuplicateStableKeys(after.furniture) ||
         after.furniture.size() + 1 != before.furniture.size() ||
         !kept || kept->item_id != candidate.item_id ||
+        kept->room_id != candidate.keep_room ||
         kept->placement_flags !=
             (candidate.keep_flags |
              (candidate.promote_to_rare ? kRareFlag : kEnhancedFlag)) ||

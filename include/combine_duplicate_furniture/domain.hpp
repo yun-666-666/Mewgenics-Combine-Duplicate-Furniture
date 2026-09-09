@@ -71,6 +71,7 @@ struct CombineCandidate {
     bool consume_placed{};
     bool promote_to_rare{};
     bool promote_to_enhanced{};
+    std::string keep_room;
 };
 
 [[nodiscard]] bool HasDuplicateStableKeys(
@@ -83,7 +84,7 @@ struct CombineCandidate {
 [[nodiscard]] bool RemainingCandidatesMatch(
     const std::vector<CombineCandidate>& sealed,
     std::size_t completed,
-    const std::vector<CombineCandidate>& refreshed);
+    const ScanSnapshot& refreshed);
 
 enum class ExecuteStatus {
     Success,

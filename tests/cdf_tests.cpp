@@ -309,19 +309,59 @@ void SealedBatchRequiresSameStoredMaterials() {
         Catalog());
     CHECK(sealed.size() == 2);
 
-    const auto refreshed = cdf::FindCandidates(
-        Snapshot({Item(1), Item(2), Item(3, "table"), Item(4, "table")}),
-        Catalog());
+    const auto refreshed = Snapshot({
+        Item(1), Item(2), Item(3, "table", 0, false, 1), Item(4, "table")});
     CHECK(cdf::RemainingCandidatesMatch(sealed, 0, refreshed));
-    CHECK(cdf::RemainingCandidatesMatch(sealed, 1, {refreshed[1]}));
-
-    auto still_placed = refreshed;
-    still_placed[1].consume_placed = true;
-    CHECK(!cdf::RemainingCandidatesMatch(sealed, 0, still_placed));
+    CHECK(cdf::RemainingCandidatesMatch(sealed, 1, refreshed));
 
     auto changed = refreshed;
-    changed[1].consume_key = 99;
+    changed.furniture[3].room_id = "TestRoom";
     CHECK(!cdf::RemainingCandidatesMatch(sealed, 0, changed));
+    changed = refreshed;
+    changed.furniture[3].stable_key = 99;
+    CHECK(!cdf::RemainingCandidatesMatch(sealed, 0, changed));
+    changed = refreshed;
+    changed.furniture[2].room_id.clear();
+    CHECK(!cdf::RemainingCandidatesMatch(sealed, 0, changed));
+}
+
+void MixedBatchSurvivesRoomVisibilityChange() {
+    const auto before = Snapshot({Item(8, "chair", 0, false, 1),
+        Item(9, "chair", 0, false, 0, "Attic"), Item(1), Item(2)});
+    const auto sealed = cdf::FindCandidates(before, Catalog());
+    auto after = before;
+    after.furniture[0].runtime_match_count = 0;
+    after.furniture[1].runtime_match_count = 1;
+    const auto reordered = cdf::FindCandidates(after, Catalog());
+    CHECK(sealed[0].keep_key != reordered[0].keep_key);
+    CHECK(cdf::RemainingCandidatesMatch(sealed, 0, after));
+    FakePort port;
+    port.current = after;
+    for (std::size_t index = 0; index < sealed.size(); ++index) {
+        auto candidate = sealed[index];
+        candidate.scanned_count -= index;
+        CHECK(cdf::ExecuteCandidate(candidate, port).status == ExecuteStatus::Success);
+        CHECK(cdf::RemainingCandidatesMatch(sealed, index + 1, port.current));
+    }
+    CHECK(port.current.furniture.size() == 2);
+    CHECK(port.current.furniture[0].room_id == "TestRoom");
+    CHECK(port.current.furniture[1].room_id == "Attic");
+    CHECK(port.current.furniture[0].IsRare());
+    CHECK(port.current.furniture[1].IsRare());
+}
+
+void MixedRareUpgradesInPlace() {
+    FakePort port;
+    port.current = Snapshot({Item(8, "chair", cdf::kRareFlag, false, 1),
+        Item(1, "chair", cdf::kRareFlag)});
+    const auto candidate = FirstCandidate(port.current, Catalog());
+    CHECK(candidate.keep_key == 8);
+    CHECK(!candidate.consume_placed);
+    CHECK(cdf::ExecuteCandidate(candidate, port).status == ExecuteStatus::Success);
+    CHECK(port.current.furniture.size() == 1);
+    CHECK(port.current.furniture[0].stable_key == 8);
+    CHECK(port.current.furniture[0].room_id == "TestRoom");
+    CHECK(port.current.furniture[0].IsEnhanced());
 }
 
 void FridgePreviewAttributesDouble() {
@@ -476,6 +516,8 @@ int main() {
         {"unknown flags", UnknownPlacementFlagDoesNotCombine},
         {"deterministic order", CandidateOrderIsDeterministic},
         {"sealed batch", SealedBatchRequiresSameStoredMaterials},
+        {"mixed visibility", MixedBatchSurvivesRoomVisibilityChange},
+        {"mixed rare in place", MixedRareUpgradesInPlace},
         {"fridge preview", FridgePreviewAttributesDouble},
         {"negative attributes", NegativeAttributesDouble},
         {"one group", OneExecutionConsumesOnlyOneGroup},

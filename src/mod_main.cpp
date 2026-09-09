@@ -581,14 +581,12 @@ void ProcessBatch(void* scene_manager) {
 
         cdf::NativeTransactionPort port(scene_manager);
         const auto snapshot = port.Scan();
-        const auto refreshed = cdf::FindCandidates(snapshot, g_catalog);
         const bool matches = snapshot.complete && port.SignaturesValid() &&
             cdf::RemainingCandidatesMatch(
-                g_batch.candidates, g_batch.next_index, refreshed);
+                g_batch.candidates, g_batch.next_index, snapshot);
         Log("batch exit validation completed=" +
             std::to_string(g_batch.next_index) + " planned=" +
-            std::to_string(g_batch.candidates.size()) + " refreshed_pairs=" +
-            std::to_string(refreshed.size()) + " total=" +
+            std::to_string(g_batch.candidates.size()) + " total=" +
             std::to_string(snapshot.furniture.size()) + " complete=" +
             std::to_string(snapshot.complete) + " matches=" +
             std::to_string(matches));
@@ -617,42 +615,17 @@ void ProcessBatch(void* scene_manager) {
         return;
     }
 
-    const auto candidate = g_batch.candidates[g_batch.next_index];
+    auto candidate = g_batch.candidates[g_batch.next_index];
+    candidate.scanned_count -= g_batch.next_index;
     cdf::NativeTransactionPort port(scene_manager);
-    if (candidate.promote_to_rare && !port.SetRare(
-            candidate.keep_key,
-            candidate.item_id,
-            candidate.keep_flags)) {
-        StopBatch("set_rare", candidate, port.LastFailure());
-        return;
-    }
-    if (candidate.promote_to_enhanced && !port.SetEnhanced(
-            candidate.keep_key,
-            candidate.item_id,
-            candidate.keep_flags)) {
-        StopBatch("set_enhanced", candidate, port.LastFailure());
-        return;
-    }
-
-    if (!port.Consume(
-            candidate.consume_key,
-            candidate.item_id,
-            candidate.consume_flags)) {
-        const auto failure = port.LastFailure();
-        bool rollback{};
-        if (candidate.promote_to_rare) {
-            rollback = port.ClearRare(
-                candidate.keep_key, candidate.item_id);
-        } else if (candidate.promote_to_enhanced) {
-            rollback = port.ClearEnhanced(
-                candidate.keep_key, candidate.item_id);
-        }
+    const auto result = cdf::ExecuteCandidate(candidate, port);
+    if (result.status != cdf::ExecuteStatus::Success) {
         StopBatch(
-            "consume",
+            result.stage,
             candidate,
-            failure,
-            candidate.promote_to_rare || candidate.promote_to_enhanced,
-            rollback);
+            port.LastFailure(),
+            result.rare_rollback_attempted || result.enhanced_rollback_attempted,
+            result.rare_rollback_succeeded || result.enhanced_rollback_succeeded);
         return;
     }
 
@@ -667,7 +640,8 @@ void ProcessBatch(void* scene_manager) {
                 << " kind="
                 << (candidate.promote_to_rare ? "ordinary_to_rare" :
                                                 "rare_to_enhanced")
-                << " stored_from_room=" << candidate.consume_placed;
+                << " stored_from_room=" << candidate.consume_placed
+                << " keep_room=" << candidate.keep_room;
         Log(message.str());
     }
 
