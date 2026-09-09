@@ -12,6 +12,8 @@ A Windows x64 Mewgenics mod that batch-combines duplicate furniture from the fur
 - The known-stable external confirmation and status dialogs can be restored with `"show_dialogs": true`; the mod does not install a custom SWF or shared game-UI hook.
 - Two ordinary copies become one native Rare item with 2x base attributes.
 - Two Rare copies become one persistent enhanced Rare item with 4x base attributes and room effects.
+- When matching copies of the same rarity are split between a room and inventory, the room copy is upgraded in place and the inventory copy is consumed. Sealed pairs remain fixed when room visibility changes after leaving furniture mode.
+- Version 0.6.23 has passed player testing on both the public and beta game branches.
 - Furniture that the game marks as unable to become Rare, such as the Food Box, is skipped.
 - No furniture is modified while the furniture screen is active. Leave furniture mode after pressing `F8`; on the next home-to-furniture transition, the mod marks the list dirty immediately before the game changes the furniture-mode value and performs its native rebuild.
 - The hotkey can be changed to `F1`-`F12` in the external configuration file.
@@ -105,6 +107,8 @@ The release layout is generated under `dist/Release`.
 - 如确实需要，可通过 `"show_dialogs": true` 恢复已知稳定的外部确认和状态窗口；本 MOD 不再安装自定义 SWF，也不再挂接共享游戏 UI。
 - 两件普通家具合并为一件原生 Rare 家具，基础属性为 2 倍。
 - 两件 Rare 家具合并为一件持久化的强化 Rare 家具，基础属性和房间效果为 4 倍。
+- 同款、同稀有度家具分别位于房间和家具栏时，原位升级房间里的家具，消耗家具栏副本。退出家具界面后，即使房间可见状态变化，也不会重新分配已封存的组合。
+- v0.6.23 已通过玩家在正式版和 BETA 版游戏中的实测。
 - 游戏标记为不能变成 Rare 的特殊家具（例如食物箱）不会参与合并。
 - 家具界面仍打开时不会修改任何家具。按 `F8` 后先退出家具界面，MOD 会在界面完全关闭后重新核对并执行批次；下次从家界面进入家具界面时，会在游戏改变家具模式数值并执行原生重建之前标记列表刷新。
 - 可以在游戏外的配置文件中把快捷键改为 `F1` 至 `F12`。
