@@ -1,6 +1,6 @@
 # Combine Duplicate Furniture
 
-A Windows x64 Mewgenics mod that batch-combines duplicate furniture from the furniture screen. The interface supports Chinese and English; Chinese is the default.
+A Windows x64 Mewgenics mod for merging matching duplicate furniture. Press `F8` from the furniture screen, leave that screen, wait 3–5 seconds, and enter it again to see the merged furniture. The interface supports Chinese and English; Chinese is the default.
 
 中文说明见下方的 [中文](#中文) 部分。
 
@@ -15,7 +15,7 @@ A Windows x64 Mewgenics mod that batch-combines duplicate furniture from the fur
 - When matching copies of the same rarity are split between a room and inventory, the room copy is upgraded in place and the inventory copy is consumed. Sealed pairs remain fixed when room visibility changes after leaving furniture mode.
 - Version 0.6.23 has passed player testing on both the public and beta game branches.
 - Furniture that the game marks as unable to become Rare, such as the Food Box, is skipped.
-- No furniture is modified while the furniture screen is active. Leave furniture mode after pressing `F8`; on the next home-to-furniture transition, the mod marks the list dirty immediately before the game changes the furniture-mode value and performs its native rebuild.
+- No furniture is modified while the furniture screen is active. After pressing `F8`, leave furniture mode, wait 3–5 seconds for the merge to complete, then enter furniture mode again to view the result.
 - The hotkey can be changed to `F1`-`F12` in the external configuration file.
 
 ## Installation
@@ -66,12 +66,12 @@ The supported language values are `zh-CN` and `en-US`. With `show_dialogs` set t
 
 1. Enter furniture mode.
 2. Press the configured hotkey (`F8` by default).
-3. With the default configuration, no window appears. Leave furniture mode to let the sealed batch start safely.
-4. Wait briefly for the batch to finish, then enter furniture mode again. Consumed copies are gone and the kept items are rebuilt with their new attributes.
+3. With the default configuration, no window appears. Exit furniture mode to let the sealed batch start safely.
+4. Wait 3–5 seconds, then enter furniture mode again. Consumed copies are gone and the kept items are rebuilt with their new attributes.
 
 ## Known issue
 
-- Some furniture may temporarily show its previous attributes after re-entering furniture mode. Switch to the next furniture page and then return to refresh the displayed attributes. The saved furniture attributes and room effects are already updated.
+- If an item still shows its previous attributes, leave furniture mode, wait 3–5 seconds, and enter it again. The saved furniture attributes and room effects have already been updated.
 
 The log is written to:
 
@@ -97,7 +97,7 @@ The release layout is generated under `dist/Release`.
 
 ## 中文
 
-这是一个 Windows x64 Mewgenics MOD，可以在家具界面批量合并同款家具。界面支持中文和英文，默认使用中文。
+这是一个 Windows x64 Mewgenics MOD，用于合并同款、重复的家具。在家具界面按 `F8` 后退出家具界面，等待 3–5 秒，再重新进入家具界面即可看到合并后的家具。界面支持中文和英文，默认使用中文。
 
 ## 功能
 
@@ -110,7 +110,7 @@ The release layout is generated under `dist/Release`.
 - 同款、同稀有度家具分别位于房间和家具栏时，原位升级房间里的家具，消耗家具栏副本。退出家具界面后，即使房间可见状态变化，也不会重新分配已封存的组合。
 - v0.6.23 已通过玩家在正式版和 BETA 版游戏中的实测。
 - 游戏标记为不能变成 Rare 的特殊家具（例如食物箱）不会参与合并。
-- 家具界面仍打开时不会修改任何家具。按 `F8` 后先退出家具界面，MOD 会在界面完全关闭后重新核对并执行批次；下次从家界面进入家具界面时，会在游戏改变家具模式数值并执行原生重建之前标记列表刷新。
+- 家具界面仍打开时不会修改任何家具。按 `F8` 后先退出家具界面，等待 3–5 秒让 MOD 完成合并，再重新进入家具界面查看结果。
 - 可以在游戏外的配置文件中把快捷键改为 `F1` 至 `F12`。
 
 ## 安装
@@ -162,11 +162,11 @@ Mods/CombineDuplicateFurniture/config.json
 1. 进入家具界面。
 2. 按配置的快捷键，默认是 `F8`。
 3. 默认配置下不会显示任何窗口。按键后退出家具界面，让已封存的批次安全开始执行。
-4. 稍等批次完成，再重新进入家具界面。多余家具会消失，保留家具会显示新的属性。
+4. 等待 3–5 秒后重新进入家具界面。多余家具会消失，保留家具会显示新的属性。
 
 ## 已知问题
 
-- 部分家具在重新进入家具界面后，可能暂时显示合并前的属性。请翻到家具栏下一页，再翻回来，显示属性即可正常刷新；存档中的家具属性及房间效果已经完成更新。
+- 如果家具仍显示合并前的属性，请退出家具界面，等待 3–5 秒后再次进入。存档中的家具属性及房间效果已经完成更新。
 
 日志位置：
 
